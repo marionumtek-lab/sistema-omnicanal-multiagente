@@ -1,3 +1,4 @@
+import { countVariables } from "@/lib/templates";
 import { DEFAULT_CALENDAR_ALARMS, normalizeCalendarAlarms } from "@/lib/ics";
 import { eq } from "drizzle-orm";
 import { normalizeConfirmationTemplate } from "@/lib/booking-confirmation";
@@ -243,7 +244,7 @@ async function validTemplateId(
   if (!templateId) return null;
   const db = getDb();
   const rows = await db
-    .select({ id: schema.template.id })
+    .select({ id: schema.template.id, name: schema.template.name, body: schema.template.body })
     .from(schema.template)
     .where(
       scoped(
@@ -254,7 +255,13 @@ async function validTemplateId(
       )
     )
     .limit(1);
-  return rows[0]?.id ?? null;
+  const found = rows[0];
+  if (found && countVariables(found.body) > 2) {
+    throw new CalendarSettingsError(
+      `La plantilla «${found.name}» tiene ${countVariables(found.body)} variables y un recordatorio solo llena 2: {{1}} fecha y hora, {{2}} servicio. Elige otra.`
+    );
+  }
+  return found?.id ?? null;
 }
 
 /** Una etapa que de verdad es de esta organización; cualquier otra cosa = sin etapa. */

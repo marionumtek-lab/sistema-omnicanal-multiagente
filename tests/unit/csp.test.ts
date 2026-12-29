@@ -56,5 +56,8 @@ describe("CSP del CRM", () => {
     expect(rules[branding]!.headers.find((h) => h.key === "Content-Security-Policy")!.value).toBe(ASSET_CSP);
     expect(ASSET_CSP).toContain("default-src 'none'");
     expect(ASSET_CSP).not.toContain("script-src");
+    const webchat = rules.findIndex((r) => r.source === "/api/public/webchat/:siteKey/logo");
+    expect(webchat).toBeGreaterThan(general);
+    expect(rules[webchat]!.headers[0]!.value).toBe(ASSET_CSP);
   });
 });

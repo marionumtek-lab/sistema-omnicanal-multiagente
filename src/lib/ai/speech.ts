@@ -80,7 +80,9 @@ export async function synthesizeSpeech(
   /** Modelo/voz elegidos por la organización (Ajustes → IA); sin ellos, los de la instancia. */
   model?: string | null,
   voice?: string | null,
-  organizationId?: string
+  organizationId?: string,
+  /** Moneda del negocio: con ella se lee «$». */
+  currency?: string
 ): Promise<SynthesizeResult> {
   const key = apiKey ?? (isAudioConfigured() ? getEnv().AUDIO_API_KEY : undefined);
   if (!key) {
@@ -98,7 +100,7 @@ export async function synthesizeSpeech(
         model: model?.trim() || env.AUDIO_TTS_MODEL,
         voice: voice?.trim() || env.AUDIO_TTS_VOICE,
         // El mensaje escrito no cambia; solo lo que se dicta ($, emojis, URL…).
-        input: toSpokenText(text),
+        input: toSpokenText(text, currency),
         // "opus" cae dentro de audio/(...|opus) — nota de voz válida en WhatsApp.
         response_format: "opus",
       }),
@@ -108,7 +110,7 @@ export async function synthesizeSpeech(
       const errText = await res.text().catch(() => "");
       return { ok: false, detail: `proveedor de voz respondió ${res.status}: ${errText.slice(0, 300)}` };
     }
-    const spoken = toSpokenText(text);
+    const spoken = toSpokenText(text, currency);
     if (organizationId) {
       void recordAiUsage({
         organizationId,

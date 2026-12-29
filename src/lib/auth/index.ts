@@ -99,7 +99,7 @@ function createAuth() {
         }
         // Registro público cerrado tras la primera organización (FR-060).
         if (ctx.path === "/sign-up/email") {
-          if (!isInternalSignup() && !(await isPublicSignupAllowed())) {
+          if (!isInternalSignup() && !(await isPublicSignupAllowed((ctx.body as { email?: string } | undefined)?.email))) {
             throw new APIError("FORBIDDEN", {
               message:
                 "El registro está cerrado: esta instancia ya tiene su organización",

@@ -1,4 +1,4 @@
-import { MAX_DOC_CHARS } from "@/server/kb/extract";
+import { assertPublicHost, MAX_DOC_CHARS } from "@/server/kb/extract";
 
 /**
  * 019 — Conector NocoDB (opcional, bandera `NOCODB`). API v2 de NocoDB:
@@ -13,6 +13,15 @@ type NocodbListResponse = {
   list: Record<string, unknown>[];
   pageInfo?: { totalRows?: number; isLastPage?: boolean };
 };
+
+/**
+ * El host se valida en CADA petición (el DNS puede cambiar después de conectar la fuente) y no se siguen redirecciones:
+ * un servidor propio podría contestar 302 hacia la red interna.
+ */
+async function safeFetch(url: string | URL, init: RequestInit): Promise<Response> {
+  await assertPublicHost(new URL(url).hostname.replace(/^\[|\]$/g, ""));
+  return fetch(url, { ...init, redirect: "error" });
+}
 
 function recordsUrl(baseUrl: string, tableId: string, viewId: string | null | undefined, offset: number, limit: number) {
   const url = new URL(`/api/v2/tables/${encodeURIComponent(tableId)}/records`, baseUrl);
@@ -34,7 +43,7 @@ async function fetchPage(
   const timeout = setTimeout(() => controller.abort(), 15_000);
   let res: Response;
   try {
-    res = await fetch(recordsUrl(baseUrl, tableId, viewId, offset, limit), {
+    res = await safeFetch(recordsUrl(baseUrl, tableId, viewId, offset, limit), {
       headers: { "xc-token": apiToken, accept: "application/json" },
       signal: controller.signal,
     });
@@ -344,7 +353,7 @@ export async function searchNocodbRows(
   // La respuesta al cliente espera esta consulta: un NocoDB lento no puede frenarla más que esto.
   const timeout = setTimeout(() => controller.abort(), 6_000);
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: { "xc-token": config.apiToken, accept: "application/json" },
       signal: controller.signal,
     });

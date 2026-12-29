@@ -28,15 +28,24 @@ export function normalizeMxPhone(raw: string): string | null {
   return d.length === 10 ? d : null;
 }
 
+/** Cualquier país: de 8 a 15 dígitos (E.164), o null. */
+export function normalizeIntlPhone(raw: string): string | null {
+  const d = raw.replace(/\D/g, "");
+  return d.length >= 8 && d.length <= 15 ? d : null;
+}
+
 export function isValidEmail(raw: string): boolean {
   return EMAIL_RE.test(raw.trim());
 }
 
 /**
- * Devuelve la ficha lista para guardar y las claves descartadas por formato.
- * Los teléfonos válidos se guardan normalizados a 10 dígitos.
+ * Devuelve la ficha lista para guardar y las claves descartadas por formato. En un negocio mexicano los teléfonos
+ * válidos se guardan normalizados a 10 dígitos; en otro país se acepta cualquiera de 8 a 15 dígitos.
  */
-export function validateAgentFicha(ficha: FichaIn | null | undefined): {
+export function validateAgentFicha(
+  ficha: FichaIn | null | undefined,
+  opts: { mexican?: boolean } = {}
+): {
   ficha: FichaIn;
   rejected: string[];
 } {
@@ -45,7 +54,7 @@ export function validateAgentFicha(ficha: FichaIn | null | undefined): {
   for (const [key, value] of Object.entries(ficha ?? {})) {
     const k = plainKey(key);
     if (typeof value === "string" && PHONE_KEY.test(k)) {
-      const phone = normalizeMxPhone(value);
+      const phone = opts.mexican === false ? normalizeIntlPhone(value) : normalizeMxPhone(value);
       if (phone) out[key] = phone;
       else rejected.push(key);
       continue;

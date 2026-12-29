@@ -21,6 +21,8 @@ vi.mock("@/lib/db", () => ({
     agentProfile: { ttsProvider: "ttsProvider", fishVoiceId: "fishVoiceId", fishModel: "fishModel", organizationId: "organizationId" },
   },
 }));
+let currency = "MXN";
+vi.mock("@/server/branding", () => ({ getBranding: async () => ({ currency }) }));
 vi.mock("@/lib/ai/speech", () => ({ synthesizeSpeech: (...a: unknown[]) => synthesizeSpeech(...a) }));
 vi.mock("@/lib/ai/fish-speech", () => ({ synthesizeWithFish: (...a: unknown[]) => synthesizeWithFish(...a) }));
 vi.mock("@/server/ai/audio-config", () => ({
@@ -40,6 +42,7 @@ describe("voz del agente: OpenAI o Fish Audio según lo elegido", () => {
     profileRow = undefined;
     voiceSource = null;
     audioResolved = true;
+    currency = "MXN";
   });
 
   it("por defecto (OpenAI) habla OpenAI con la key y la voz del negocio", async () => {
@@ -47,8 +50,15 @@ describe("voz del agente: OpenAI o Fish Audio según lo elegido", () => {
     const { synthesizeForOrg } = await import("@/server/ai/voice-synth");
     const res = await synthesizeForOrg("hola", "org_1");
     expect(res.ok && res.data.toString()).toBe("openai");
-    expect(synthesizeSpeech).toHaveBeenCalledWith("hola", "sk-openai", "tts-1", "nova", "org_1");
+    expect(synthesizeSpeech).toHaveBeenCalledWith("hola", "sk-openai", "tts-1", "nova", "org_1", "MXN");
     expect(synthesizeWithFish).not.toHaveBeenCalled();
+  });
+
+  it("la voz recibe la moneda del negocio para leer «$»", async () => {
+    currency = "EUR";
+    const { synthesizeForOrg } = await import("@/server/ai/voice-synth");
+    await synthesizeForOrg("hola", "org_1");
+    expect(synthesizeSpeech).toHaveBeenCalledWith("hola", "sk-openai", "tts-1", "nova", "org_1", "EUR");
   });
 
   it("sin perfil se comporta como siempre (OpenAI)", async () => {
@@ -69,6 +79,7 @@ describe("voz del agente: OpenAI o Fish Audio según lo elegido", () => {
       voiceId: "voz123",
       model: "s1",
       organizationId: "org_1",
+      currency: "MXN",
     });
     expect(synthesizeSpeech).not.toHaveBeenCalled();
   });

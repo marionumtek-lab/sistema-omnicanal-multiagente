@@ -12,13 +12,28 @@ const NORM = (s: string) =>
     .replace(/[̀-ͯ]/g, "");
 
 const INSURANCE_WORD = /\b(seguros?|aseguradoras?|asegurad[oa]s?|insurance|medicare|medicaid|gnp|axa|metlife|bupa)\b/;
+
+/**
+ * La PREGUNTA exige el sustantivo: «seguro» suelto casi siempre es «¿seguro que hay mesa?», «¿estás seguro?» o «un
+ * lugar seguro». Cuenta como seguro de cobertura si va con artículo o posesivo, con un verbo de aceptar/tener (y no
+ * sigue «que»), o con su apellido («seguro médico», «seguro de auto»).
+ */
+const INSURANCE_NOUN = new RegExp(
+  [
+    "\\b(?:aseguradoras?|insurance|medicare|medicaid|gnp|axa|metlife|bupa)\\b",
+    "\\b(?:soy|estoy|es) asegurad[oa]\\b",
+    "\\b(?:el|los|un|unos|al|del|mi|mis|tu|tus|su|sus|nuestro|algun|ningun|con|que|cual|cuales|varios) seguros?\\b",
+    "\\b(?:acept\\w*|trabaj\\w*|manej\\w*|tien\\w*|teng\\w*|tenemos|toman|recib\\w*|cubr\\w*|hay|usar|contrat\\w*|vend\\w*|ofrec\\w*|por) seguros?\\b(?!\\s+(?:de )?que\\b)",
+    "\\bseguros? (?:medicos?|social|privado|popular|dental|de (?:gastos|auto|autos|carro|coche|moto|vida|salud|viaje|hogar|casa|danos))\\b",
+  ].join("|")
+);
 const QUESTION_CUE = /\b(acept\w*|trabaj\w*|manej\w*|reciben|cubre\w*|cubren|cobertura|hay|tienen|sirve|sirven|puedo|podemos|usar|conv(?:enio|enios)|take|accept|cover)\b|\?/;
 
 /** ¿El cliente pregunta por seguros (aceptan, cubre, trabajan con…)? */
 export function asksAboutInsurance(text: string | null | undefined): boolean {
   if (!text) return false;
   const t = NORM(text);
-  return INSURANCE_WORD.test(t) && QUESTION_CUE.test(t);
+  return INSURANCE_NOUN.test(t) && QUESTION_CUE.test(t);
 }
 
 /** ¿El negocio ya escribió algo sobre seguros en el texto que se le pasa (conocimiento, catálogo)? */

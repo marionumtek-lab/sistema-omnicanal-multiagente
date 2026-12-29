@@ -239,31 +239,41 @@ export async function processMessagesValue(value: WebhookValue): Promise<void> {
 
   const organizationId = credentials.organizationId;
 
+  // Cada estado y cada mensaje por separado: Meta ya recibió su 200 y no reintenta, así que uno que falle no puede
+  // tirar los demás del mismo lote.
   for (const status of value.statuses ?? []) {
-    await applyStatusUpdate(organizationId, status);
+    try {
+      await applyStatusUpdate(organizationId, status);
+    } catch (err) {
+      console.error(`[webhook] error procesando el estado de ${status.id}:`, err);
+    }
   }
 
   for (const msg of value.messages ?? []) {
-    if (!SUPPORTED_TYPES.has(msg.type)) continue; // reacciones, etc.: ignorar
-    const resolved = resolveIdentity(msg, value.contacts);
-    if (!resolved) {
-      // Mensaje sin NINGUNA identidad utilizable (ni teléfono ni BSUID):
-      // registrar y descartar — jamás reventar el webhook (003).
-      console.warn(
-        `[webhook] mensaje ${msg.id} sin identidad utilizable (sin from ni from_user_id): descartado`
-      );
-      continue;
+    try {
+      if (!SUPPORTED_TYPES.has(msg.type)) continue; // reacciones, etc.: ignorar
+      const resolved = resolveIdentity(msg, value.contacts);
+      if (!resolved) {
+        // Mensaje sin NINGUNA identidad utilizable (ni teléfono ni BSUID):
+        // registrar y descartar — jamás reventar el webhook (003).
+        console.warn(
+          `[webhook] mensaje ${msg.id} sin identidad utilizable (sin from ni from_user_id): descartado`
+        );
+        continue;
+      }
+      await ingestInboundMessage({
+        organizationId,
+        identity: resolved,
+        waMessageId: msg.id,
+        type: msg.type,
+        text: msg.text?.body ?? null,
+        timestamp: msg.timestamp,
+        media: mediaInputFrom(msg),
+        referral: msg.referral ?? null,
+      });
+    } catch (err) {
+      console.error(`[webhook] error procesando el mensaje ${msg.id}:`, err);
     }
-    await ingestInboundMessage({
-      organizationId,
-      identity: resolved,
-      waMessageId: msg.id,
-      type: msg.type,
-      text: msg.text?.body ?? null,
-      timestamp: msg.timestamp,
-      media: mediaInputFrom(msg),
-      referral: msg.referral ?? null,
-    });
   }
 }
 

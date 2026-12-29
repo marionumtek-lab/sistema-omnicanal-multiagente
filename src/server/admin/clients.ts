@@ -259,6 +259,7 @@ export async function getOrganizationServiceStatus(
   const rows = await db
     .select({
       status: schema.organization.status,
+      slug: schema.organization.slug,
       suspendedReason: schema.organization.suspendedReason,
       planCatalogItemId: schema.organization.planCatalogItemId,
       billingCycle: schema.organization.billingCycle,

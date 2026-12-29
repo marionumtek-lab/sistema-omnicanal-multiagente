@@ -24,7 +24,13 @@ const envSchema = z.object({
       message:
         "ENCRYPTION_KEY debe ser 32 bytes en base64 (genera con: openssl rand -base64 32)",
     }),
-  META_WEBHOOK_VERIFY_TOKEN: z.string().min(8),
+  META_WEBHOOK_VERIFY_TOKEN: z
+    .string()
+    .min(8)
+    // Es el segmento secreto de la URL del webhook: el valor de ejemplo lo conoce todo el mundo.
+    .refine((v) => !/^REEMPLAZA/i.test(v.trim()), {
+      message: "META_WEBHOOK_VERIFY_TOKEN sigue siendo el valor de ejemplo: genera uno con `openssl rand -hex 32`",
+    }),
   META_APP_SECRET: z.string().optional(),
   META_GRAPH_API_VERSION: z.string().default("v25.0"),
   META_GRAPH_BASE_URL: z.string().url().default("https://graph.facebook.com"),

@@ -166,7 +166,7 @@ export async function listLocations(
         opts?.onlyActive ? eq(schema.agendaLocation.active, true) : undefined
       )
     )
-    .orderBy(schema.agendaLocation.createdAt);
+    .orderBy(schema.agendaLocation.createdAt, schema.agendaLocation.name);
   return rows.map(toLocation);
 }
 
@@ -319,7 +319,7 @@ export async function listProfessionals(
         opts?.onlyActive ? eq(schema.agendaProfessional.active, true) : undefined
       )
     )
-    .orderBy(schema.agendaProfessional.createdAt);
+    .orderBy(schema.agendaProfessional.createdAt, schema.agendaProfessional.name);
   return rows.map(toProfessional);
 }
 
@@ -370,7 +370,7 @@ export async function listServices(
         opts?.onlyActive ? eq(schema.agendaService.active, true) : undefined
       )
     )
-    .orderBy(schema.agendaService.createdAt);
+    .orderBy(schema.agendaService.createdAt, schema.agendaService.name);
   return applyCatalogDurations(organizationId, rows.map(toService));
 }
 

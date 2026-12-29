@@ -6,6 +6,7 @@ import { scoped } from "@/lib/db/tenant";
 import { agentCondition, getPrimaryAgent } from "@/server/agents/resolve";
 import { selectedAgent } from "@/server/agents/selected";
 import { isAiConfiguredForOrg } from "@/lib/ai";
+import { isCurrentUserSuperAdmin } from "@/lib/auth/session";
 import { RAW_PROMPT_MAX_LENGTH } from "@/lib/agent-limits";
 import { CHANNEL_ORDER } from "@/lib/channels";
 import { parseStaffConfig, staffConfigSchema } from "@/lib/staff-config";
@@ -36,6 +37,7 @@ export const GET = withAuth(async (session) => {
   if (!p) return apiError(404, "not_found", "Perfil del agente no encontrado");
   const primary = p.isPrimary ? p : ((await getPrimaryAgent(session.organizationId)) ?? p);
   const channels = await getOrgEnabledChannels(session.organizationId);
+  const aiConfigured = await isAiConfiguredForOrg(session.organizationId);
   return Response.json({
     agent: { id: p.id, isPrimary: p.isPrimary },
     profile: {
@@ -84,7 +86,9 @@ export const GET = withAuth(async (session) => {
       retargetingAi: p.retargetingAi,
       inactivityAi: p.inactivityAi,
     },
-    aiConfigured: await isAiConfiguredForOrg(session.organizationId),
+    aiConfigured,
+    // A quien instaló el sistema hay que decirle QUÉ falta configurar; al resto, que se lo activa el operador.
+    instanceOwner: aiConfigured ? false : await isCurrentUserSuperAdmin(),
     // Negocios de autoservicio: de ellos depende quién paga la IA (`null` = negocio de siempre: el aviso de siempre).
     // Solo los canales que el administrador le dejó a este negocio.
     availableChannels: CHANNEL_ORDER.filter((c) => channels.has(c)),

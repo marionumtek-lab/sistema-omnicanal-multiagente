@@ -32,12 +32,16 @@ export const GIROS: Giro[] = [
 export async function sembrarGiro(sim: Awaited<ReturnType<typeof createSim>>, g: Giro) {
   const schema = await import("@/lib/db/schema");
   const { newId } = await import("@/lib/db/ids");
+  // Fechas de alta distintas, como al capturarlos uno a uno: con todos en el mismo instante el orden del menú queda al azar
+  // en Postgres real y «el primero» no es siempre el primero del giro.
+  const base = Date.now() - 60_000;
+  const createdAt = (i: number) => new Date(base + i * 1000);
   const pros = g.especialistas.map((name) => ({ id: newId("agendaProfessional"), name }));
   await sim.db.insert(schema.agendaProfessional).values(
-    pros.map((p) => ({ id: p.id, organizationId: sim.organizationId, name: p.name, specialty: g.servicios[0]!.nombre })) as never
+    pros.map((p, i) => ({ createdAt: createdAt(i), id: p.id, organizationId: sim.organizationId, name: p.name, specialty: g.servicios[0]!.nombre })) as never
   );
   await sim.db.insert(schema.agendaService).values(
-    g.servicios.map((s) => ({ id: newId("agendaService"), organizationId: sim.organizationId, name: s.nombre, durationMinutes: s.min, professionalIds: pros.map((p) => p.id) })) as never
+    g.servicios.map((s, i) => ({ createdAt: createdAt(i), id: newId("agendaService"), organizationId: sim.organizationId, name: s.nombre, durationMinutes: s.min, professionalIds: pros.map((p) => p.id) })) as never
   );
   await sim.db.insert(schema.catalogItem).values(
     g.catalogo.map((c) => ({ id: newId("catalogItem"), organizationId: sim.organizationId, kind: c.kind, name: c.nombre, priceCents: Math.round(c.precio * 100) })) as never

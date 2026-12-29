@@ -11,7 +11,14 @@ export type PlanFields = {
   planCatalogItemId: string | null;
   planAmountCents: number | null;
   nextPaymentDueAt: Date | null;
+  slug?: string | null;
 };
+
+/**
+ * La organización que crea el primer registro: es la de quien instaló el sistema. No se le puede exigir un plan (nadie
+ * más se lo asignaría), así que sin plan NO queda bloqueada. Si se le pone uno y vence, sí.
+ */
+export const INSTANCE_ORG_SLUG = "principal";
 
 /** ¿Es una cuenta en prueba (ciclo «días», sin plan del catálogo y sin monto)? */
 export function isTrialAccount(f: PlanFields): boolean {
@@ -33,6 +40,7 @@ export function isPaymentOverdue(f: PlanFields, now: Date = new Date()): boolean
 
 /** Bloqueo por plan: sin plan de ningún tipo, prueba vencida o pago vencido. */
 export function isPlanLocked(f: PlanFields, now: Date = new Date()): boolean {
-  const noPlan = !f.planCatalogItemId && !f.billingCycle && f.planAmountCents == null;
+  const noPlan =
+    f.slug !== INSTANCE_ORG_SLUG && !f.planCatalogItemId && !f.billingCycle && f.planAmountCents == null;
   return noPlan || isTrialExpired(f, now) || isPaymentOverdue(f, now);
 }

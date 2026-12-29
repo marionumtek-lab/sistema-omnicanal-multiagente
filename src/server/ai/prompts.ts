@@ -284,6 +284,8 @@ export function buildAgentSystemPrompt(input: {
   /** Monto ya capturado del trato (centavos) — el link lo usa si el modelo no manda uno propio. */
   leadAmountCents?: number | null;
   leadCurrency?: string | null;
+  /** Moneda del negocio (Ajustes → Marca): en ella se cobra lo que no traiga otra. */
+  businessCurrency?: string;
   /** Cobros del trato, más reciente primero — estado REAL (proveedor de pagos), no lo que diga el cliente. */
   pagosDelLead?: { amountCents: number; currency: string; status: "created" | "paid" | "cancelled" }[];
   /**
@@ -422,12 +424,12 @@ export function buildAgentSystemPrompt(input: {
     input.leadAmountCents != null
       ? `${(input.leadAmountCents / 100).toLocaleString("es-MX", {
           style: "currency",
-          currency: input.leadCurrency || "MXN",
+          currency: input.leadCurrency || input.businessCurrency || "MXN",
         })}`
       : null;
   const pagosLines = input.pagos
     ? [
-        `- {"action":"send_payment_link","description":"...","amountCents":<opcional>,"reply":"..."} — mandar un link de cobro real del proveedor de pagos configurado. "description" es lo que el cliente ve como concepto del cobro (el nombre del servicio o producto que se cobra). ${montoActual ? `El trato ya tiene un monto capturado (${montoActual}): OMITE amountCents y el sistema usa ese.` : "Este trato NO tiene monto capturado: manda amountCents con lo que el cliente acordó, en CENTAVOS enteros (ej. $500.00 MXN = 50000)."}`,
+        `- {"action":"send_payment_link","description":"...","amountCents":<opcional>,"reply":"..."} — mandar un link de cobro real del proveedor de pagos configurado. "description" es lo que el cliente ve como concepto del cobro (el nombre del servicio o producto que se cobra). ${montoActual ? `El trato ya tiene un monto capturado (${montoActual}): OMITE amountCents y el sistema usa ese.` : `Este trato NO tiene monto capturado: manda amountCents con lo que el cliente acordó, en CENTAVOS enteros (ej. $500.00 ${input.businessCurrency || "MXN"} = 50000).`}`,
       ]
     : [];
   const estadoPagos =

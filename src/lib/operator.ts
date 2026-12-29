@@ -82,6 +82,11 @@ export function resolveOperator(env: Env): Operator {
   };
 }
 
+/** ¿Hay web del operador a la cual enlazar? Sin `OPERATOR_SITE_URL` solo queda la de ejemplo, que no lleva a nada. */
+export function hasOperatorSite(siteUrl: string): boolean {
+  return siteUrl !== OPERATOR_DEFAULTS.siteUrl;
+}
+
 /** El operador de esta instancia (solo servidor: lee `process.env` en cada llamada, nunca queda fijo en el build). */
 export function getOperator(): Operator {
   return resolveOperator(process.env);

@@ -4,7 +4,7 @@
  * los emojis se leen por su nombre o se tragan, y las URL se deletrean. Esto
  * solo se aplica al audio (`synthesizeSpeech`); el texto escrito no se toca.
  *
- * Español de México. Función pura: sin red ni estado.
+ * Español; «$» se lee con la unidad de la moneda del negocio. Función pura: sin red ni estado.
  */
 
 const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu;
@@ -20,15 +20,35 @@ function money(amount: string, cents: string | undefined, unit: string): string 
   return `${whole} ${unit}${c}`;
 }
 
-export function toSpokenText(raw: string): string {
+/** Cómo se dice la unidad de cada moneda; las que no están aquí se dicen «pesos». */
+const UNITS: Record<string, string> = { USD: "dólares", EUR: "euros", PEN: "soles", GTQ: "quetzales", BRL: "reales" };
+/** Monedas que se escriben con punto de miles y coma decimal («$1.500,50»). */
+const DOT_THOUSANDS = new Set(["COP", "ARS", "CLP", "EUR", "BRL"]);
+
+export function toSpokenText(raw: string, currency = "MXN"): string {
+  const unit = UNITS[currency] ?? "pesos";
   let t = raw;
 
   // URL y correos: deletrearlos en voz no sirve; el texto escrito ya los trae.
   t = t.replace(/https?:\/\/\S+|www\.\S+/gi, "el enlace que te escribí");
   t = t.replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, "el correo que te escribí");
 
+  if (DOT_THOUSANDS.has(currency)) {
+    t = t.replace(/(?<![\d.,])\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?(?![\d]|[.,]\d)/g, (n) =>
+      n.replace(/\./g, "#").replace(",", ".").replace(/#/g, ",")
+    );
+  }
+
   // Dinero. `$1,500.00 MXN` / `$ 1,500 pesos` / `US$20` / `$20 USD`.
   const AMOUNT = String.raw`(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?`;
+  // Otros signos: «€20», «20 €», «S/ 20», «R$ 20».
+  const spoken = (u: string) => (_m: string, a: string, c?: string) => money(a, c, u);
+  const AMT = String.raw`(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?`;
+  t = t.replace(new RegExp(String.raw`€\s?${AMT}(?:\s?(?:EUR|euros))?`, "g"), spoken("euros"));
+  t = t.replace(new RegExp(String.raw`${AMT}\s?€`, "g"), spoken("euros"));
+  t = t.replace(new RegExp(String.raw`\bS\/\.?\s?${AMT}(?:\s?(?:PEN|soles))?`, "g"), spoken("soles"));
+  t = t.replace(new RegExp(String.raw`R\$\s?${AMT}(?:\s?(?:BRL|reales))?`, "g"), spoken("reales"));
+
   t = t.replace(
     new RegExp(String.raw`(?:US\$|USD\s?\$?)\s?${AMOUNT}(?:\s?(?:USD|dólares))?`, "gi"),
     (_m, a: string, c?: string) => money(a, c, "dólares")
@@ -39,14 +59,18 @@ export function toSpokenText(raw: string): string {
   );
   t = t.replace(
     new RegExp(String.raw`\$\s?${AMOUNT}(?:\s?(?:MXN|MN|pesos(?:\s+mexicanos)?))?`, "gi"),
-    (_m, a: string, c?: string) => money(a, c, "pesos")
+    (m: string, a: string, c?: string) => money(a, c, /MXN|MN|pesos/i.test(m) ? "pesos" : unit)
   );
+  // "1,500 EUR" sin signo, en la moneda del negocio.
+  if (currency !== "MXN") {
+    t = t.replace(new RegExp(String.raw`${AMOUNT}\s?${currency}\b`, "g"), (_m, a: string, c?: string) => money(a, c, unit));
+  }
   // "1,500 MXN" sin signo.
   t = t.replace(
     new RegExp(String.raw`${AMOUNT}\s?(?:MXN|MN)\b`, "g"),
     (_m, a: string, c?: string) => money(a, c, "pesos")
   );
-  t = t.replace(/\$/g, " pesos ");
+  t = t.replace(/\$/g, ` ${unit} `);
 
   // Miles sueltos: "1,500 mensajes" → "1500 mensajes".
   t = t.replace(/\b\d{1,3}(?:,\d{3})+\b/g, stripThousands);

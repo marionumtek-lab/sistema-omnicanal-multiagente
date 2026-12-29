@@ -2,7 +2,7 @@
 
 **CRM multiplataforma con multiagente, multiagenda y contenido multimedia. Gratis y de código abierto.**
 
-[![CI](https://github.com/korvexiamx-cloud/sistema-omnicanal-multiagente/actions/workflows/ci.yml/badge.svg)](https://github.com/korvexiamx-cloud/sistema-omnicanal-multiagente/actions/workflows/ci.yml)
+[![CI](https://github.com/marionumtek-lab/sistema-omnicanal-multiagente/actions/workflows/ci.yml/badge.svg)](https://github.com/marionumtek-lab/sistema-omnicanal-multiagente/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **El CRM de WhatsApp open source con un agente de IA que se pone a prueba solo.**
@@ -272,7 +272,7 @@ genera los secretos y verifica el healthcheck.
 ### Ruta B — docker compose
 
 ```bash
-git clone https://github.com/korvexiamx-cloud/sistema-omnicanal-multiagente.git sistema-omnicanal-multiagente && cd sistema-omnicanal-multiagente
+git clone https://github.com/marionumtek-lab/sistema-omnicanal-multiagente.git sistema-omnicanal-multiagente && cd sistema-omnicanal-multiagente
 cp .env.example .env    # rellena: dominio + secretos (cada uno trae su comando openssl)
 docker compose up -d --build
 ```
@@ -307,8 +307,10 @@ Embedded Signup. Hay dos formas de obtenerlo:
 4. En el panel de Meta (WhatsApp → Configuration → Webhook) pega la **URL del
    webhook** y el **verify token** que el sistema te muestra, y suscribe el campo
    `messages` (y `message_template_status_update` si usarás plantillas).
-5. Recomendado: agrega `META_APP_SECRET` (App Secret de tu app) a las
-   variables de la instancia para la verificación de firma de cada evento.
+5. **Obligatorio para recibir mensajes**: agrega `META_APP_SECRET` (App Secret
+   de tu app) a las variables de la instancia. En producción, sin él se rechaza
+   todo lo que mande Meta (la única salida es `ALLOW_UNSIGNED_WEBHOOKS=true`,
+   que deja la URL secreta como única protección).
 
 ### Modo agencia (Tech Provider) — para agencias
 
@@ -647,17 +649,11 @@ por instalación, y sin que tengas que pedir permiso a nadie.
 
 Si te sirve, una ⭐ al repo ayuda a que más gente lo encuentre.
 
-## Apoya el proyecto
+## Totalmente gratis
 
-El sistema es gratis. Si te ahorra trabajo, puedes apoyar su mantenimiento con una aportación voluntaria por
-transferencia (SPEI, desde México):
-
-- **CLABE:** 012 180 01584177354 1
-- **Beneficiario:** KORVEX IA MX
-- **Banco:** BBVA
-- **Concepto:** Apoyo Sistema Omnicanal
-
-Es una aportación voluntaria: no es un donativo deducible de impuestos ni se emite comprobante fiscal de donativo.
+Todo el sistema es gratuito y de código abierto (licencia MIT): sin planes, sin pagos y sin donaciones.
+Lo único que puedes llegar a pagar son servicios de terceros que tú elijas (tu servidor, la IA y los mensajes
+que cobra Meta).
 
 ## Créditos
 

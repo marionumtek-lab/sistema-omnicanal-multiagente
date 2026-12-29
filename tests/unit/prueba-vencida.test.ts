@@ -62,3 +62,14 @@ describe("prueba de autoservicio", () => {
     expect(isPlanLocked({ billingCycle: null, planCatalogItemId: null, planAmountCents: null, nextPaymentDueAt: null }, NOW)).toBe(true);
   });
 });
+
+describe("la organización de quien instala", () => {
+  const sinPlan: PlanFields = { slug: "principal", billingCycle: null, planCatalogItemId: null, planAmountCents: null, nextPaymentDueAt: null };
+  it("sin plan no se bloquea (una instalación nueva tiene que poder usarse)", () => {
+    expect(isPlanLocked(sinPlan, NOW)).toBe(false);
+    expect(isPlanLocked({ ...sinPlan, slug: "otro-cliente" }, NOW)).toBe(true);
+  });
+  it("si se le pone un plan y vence, se bloquea como cualquiera", () => {
+    expect(isPlanLocked({ ...sinPlan, billingCycle: "mensual", planAmountCents: 100, nextPaymentDueAt: days(-1) }, NOW)).toBe(true);
+  });
+});

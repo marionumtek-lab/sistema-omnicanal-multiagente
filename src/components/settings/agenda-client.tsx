@@ -518,6 +518,7 @@ export function AgendaClient({ children }: { children?: ReactNode }) {
                       </option>
                     ))}
                   </Select>
+                  <p className="text-xs text-text-3">{"En la plantilla, {{1}} es la fecha y hora y {{2}} el servicio."}</p>
                 </div>
               </div>
             ))}

@@ -1,11 +1,13 @@
 /**
- * Validación de precios: todo monto en pesos que el modelo le diga al cliente debe salir de lo que el negocio
+ * Validación de precios: todo monto de dinero que el modelo le diga al cliente debe salir de lo que el negocio
  * configuró (catálogo, ofertas, IVA, tarifas de lugares, conocimiento, instrucciones, el monto del trato).
  * Si dice uno que no está en ninguna parte, es un precio inventado y la respuesta no se manda.
  *
  * Son los números más caros de equivocar y el modelo es el peor lugar para confiarlos: el código sí puede
  * comprobarlos. Módulo puro (sin BD): lo usa el pipeline y las pruebas.
  */
+
+import { CURRENCIES } from "@/lib/money";
 
 /** Convierte «2,800.00», «2.800», «300», «1 500,50» a centavos; null si no parece un monto. */
 export function parseMoneyToCents(raw: string): number | null {
@@ -30,8 +32,12 @@ export function parseMoneyToCents(raw: string): number | null {
   return Number.isFinite(cents) ? cents : null;
 }
 
-const SYMBOL = /\$\s*(\d[\d.,\s]*\d|\d)/g;
-const WORD = /(\d[\d.,]*\d|\d)\s*(?:pesos|mxn|usd|dolares|dólares|dls)\b/gi;
+/** Los códigos ISO de las monedas que el negocio puede elegir (Ajustes → Marca): «EUR 1,500», «1500 PEN». */
+const ISO = CURRENCIES.join("|");
+/** Signo o código DELANTE: «$», «€», «S/», «EUR» (así pinta el catálogo las monedas que no usan «$»). Con mayúsculas. */
+const SYMBOL = new RegExp(`(?:\\$|€|\\bS\\/\\.?|\\b(?:${ISO})(?![A-Za-z]))\\s*(\\d[\\d.,\\s]*\\d|\\d)`, "g");
+const UNIT_WORD = `pesos|dolares|dólares|dls|euros?|soles|quetzales|${ISO}`;
+const WORD = new RegExp(`(\\d[\\d.,]*\\d|\\d)\\s*(?:€|(?:${UNIT_WORD})\\b)`, "gi");
 /** «5 mil pesos», «dos mil pesos», «veinte mil pesos»: la cifra con «mil» (necesita «pesos/MXN/USD» detrás). */
 const NUM_WORDS: Record<string, number> = {
   un: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11,
@@ -39,11 +45,11 @@ const NUM_WORDS: Record<string, number> = {
   ochenta: 80, noventa: 90, cien: 100,
 };
 const MIL_WORD = new RegExp(
-  `\\b(\\d+(?:[.,]\\d+)?|${Object.keys(NUM_WORDS).join("|")})\\s+mil(?:\\s+(?:pesos|mxn|usd|dolares|dólares|dls))\\b`,
+  `\\b(\\d+(?:[.,]\\d+)?|${Object.keys(NUM_WORDS).join("|")})\\s+mil(?:\\s+(?:${UNIT_WORD}))\\b`,
   "gi"
 );
 
-/** Montos (en centavos) que aparecen en un texto: con «$» delante o seguidos de «pesos/MXN/USD»; «$5 mil» = 5,000. */
+/** Montos (en centavos) que aparecen en un texto: con signo o código delante, o seguidos de la moneda; «$5 mil» = 5,000. */
 export function extractAmountsCents(text: string): number[] {
   const out: number[] = [];
   for (const re of [SYMBOL, WORD]) {

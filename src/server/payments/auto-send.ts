@@ -8,7 +8,8 @@ import { loadFixedMessages, loadHiddenFixed } from "@/server/agenda/messages";
 import { fixedMessageExtras, sendAttachmentFiles } from "@/server/ai/attachment-delivery";
 import { getAgent } from "@/server/agents/resolve";
 import { contactFirstName, fixedMessage } from "@/lib/fixed-messages";
-import { DEFAULT_CURRENCY, formatMoneyCents } from "@/lib/money";
+import { formatMoneyCents } from "@/lib/money";
+import { getBranding } from "@/server/branding";
 
 /**
  * Envío automático del link al ENTRAR a la etapa configurada (Ajustes →
@@ -63,7 +64,7 @@ export async function maybeAutoSendPaymentLink(input: {
     leadCurrency: lead.currency,
     concept,
     catalog,
-    defaultCurrency: DEFAULT_CURRENCY,
+    defaultCurrency: (await getBranding(input.organizationId)).currency,
   });
   if (!charge) return; // sin monto que resolver: no hay qué cobrar
 
