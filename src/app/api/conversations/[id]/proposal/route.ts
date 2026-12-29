@@ -1,3 +1,4 @@
+import { leadMoneyCurrency } from "@/lib/pipeline-defaults";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { apiError, parseBody, withAuth, withCapability } from "@/lib/api";
@@ -62,7 +63,7 @@ export const GET = withAuth(async (session, _req: Request, ctx: Params) => {
   return Response.json({
     template,
     leadAmountCents: lead?.amountCents ?? null,
-    leadCurrency: lead?.currency ?? null,
+    leadCurrency: leadMoneyCurrency(lead),
     canSaveTemplate: (await getAccess(session)).capabilities.has("agent_catalog"),
   });
 });

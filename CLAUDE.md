@@ -9,7 +9,7 @@ el caso típico: una agencia adaptando el operador para un cliente.
 
 **Next.js 15 (App Router) + React 19** en monolito · TypeScript estricto
 (`strict` + `noUncheckedIndexedAccess`) · Tailwind CSS (sistema de diseño de la
-marcal operador: tokens en `src/app/globals.css`, tema
+marca del operador: tokens en `src/app/globals.css`, tema
 claro/oscuro, acento white-label por defecto `#0d5bff`, fuentes Archivo +
 Instrument Serif + IBM Plex Mono self-hosted vía `next/font`; el logo vive en
 `src/lib/brand.ts` y se dibuja con `src/components/brand-mark.tsx`) ·

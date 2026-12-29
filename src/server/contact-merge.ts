@@ -1,3 +1,4 @@
+import { mergedLeadMoney } from "@/lib/pipeline-defaults";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { upsertFicha } from "@/server/bot/ficha";
@@ -126,8 +127,7 @@ export async function mergeContacts(
       await tx
         .update(schema.lead)
         .set({
-          amountCents: pl.amountCents ?? dl.amountCents,
-          currency: pl.amountCents != null ? pl.currency : (dl.currency ?? pl.currency),
+          ...mergedLeadMoney(pl, dl),
           priority: pl.priority ?? dl.priority,
         })
         .where(eq(schema.lead.id, pl.id));

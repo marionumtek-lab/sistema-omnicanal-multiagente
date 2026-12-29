@@ -9,6 +9,9 @@ services:
   app:
     build: .
     restart: unless-stopped
+    # Todo lo que pongas en .env llega a la app; lo de abajo manda sobre el archivo.
+    env_file:
+      - .env
     environment:
       APP_BASE_URL: ${APP_BASE_URL}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/vocero

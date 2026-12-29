@@ -52,11 +52,12 @@ import {
   type CatalogField,
   type CatalogKind,
 } from "@/lib/catalog-kinds";
-import { CURRENCIES, parseMoneyField } from "@/lib/money";
+import { CURRENCIES, parseMoneyField, DEFAULT_CURRENCY } from "@/lib/money";
 import { CatalogAttributeField } from "@/components/settings/catalog-attribute-field";
 import { describeAttribute, pastInfo, validateAttr } from "@/lib/catalog-attr";
 import { activeOfferCents, effectivePriceCents, offerError, offerPercentOff } from "@/lib/catalog-offer";
-import { TAX_RATE_PRESETS, itemRateBp, taxActive, taxPctLabel, totalWithTaxCents } from "@/lib/catalog-tax";
+import { TaxRateSelect } from "@/components/settings/tax-rate-select";
+import { itemRateBp, taxActive, taxPctLabel, totalWithTaxCents } from "@/lib/catalog-tax";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -1007,23 +1008,13 @@ function ItemRow({
           <Label htmlFor={`tax-${item.id}`} className="ml-2 text-xs font-normal text-muted-foreground">
             IVA:
           </Label>
-          <select
+          <TaxRateSelect
             id={`tax-${item.id}`}
             title="IVA que se suma al precio de este artículo. El cliente ve el total con IVA y Stripe cobra el total."
             className={cn(selectClass, "h-7 px-1.5 text-xs")}
             value={taxDraft}
-            onChange={(e) => setTaxDraft(e.target.value)}
-          >
-            <option value="">sin definir</option>
-            {TAX_RATE_PRESETS.map((t) => (
-              <option key={t.bp} value={String(t.bp)}>
-                {t.label}
-              </option>
-            ))}
-            {taxDraft !== "" && !TAX_RATE_PRESETS.some((t) => String(t.bp) === taxDraft) && (
-              <option value={taxDraft}>+ {taxPctLabel(Number(taxDraft))} IVA</option>
-            )}
-          </select>
+            onChange={setTaxDraft}
+          />
           <label
             className="flex items-center gap-1 text-xs text-muted-foreground"
             title="Pago único opcional, además del precio: setup, alta, instalación…"
@@ -1356,7 +1347,18 @@ function NewItemCard({
   const [offer, setOffer] = useState("");
   const [offerMsg, setOfferMsg] = useState<string | null>(null);
   const [taxRate, setTaxRate] = useState("");
-  const [currency, setCurrency] = useState<string>("MXN");
+  // Vacío = todavía no llega la moneda del negocio (o no la tocó): el servidor pone la del negocio.
+  const [chosenCurrency, setCurrency] = useState<string>("");
+  const [businessCurrency, setBusinessCurrency] = useState<string>(DEFAULT_CURRENCY);
+  const currency = chosenCurrency || businessCurrency;
+  useEffect(() => {
+    void fetch("/api/settings/branding")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { branding?: { currency?: string } } | null) => {
+        if (d?.branding?.currency) setBusinessCurrency(d.branding.currency);
+      })
+      .catch(() => null);
+  }, []);
   const [priceUnit, setPriceUnit] = useState<string>(KIND_META.producto.priceUnits[0] ?? "");
   const [priceMode, setPriceMode] = useState<PriceMode>("fijo");
   const [setupFee, setSetupFee] = useState("");
@@ -1429,7 +1431,7 @@ function NewItemCard({
         priceCents,
         offerPriceCents: offerCents ?? undefined,
         taxRateBp: taxRate === "" ? undefined : Number(taxRate),
-        currency,
+        currency: chosenCurrency || undefined,
         linkUrl: link.trim() || undefined,
         stock:
           stockNum != null && !Number.isNaN(stockNum) ? stockNum : undefined,
@@ -1469,7 +1471,7 @@ function NewItemCard({
     setPrice("");
     setOffer("");
     setTaxRate("");
-    setCurrency("MXN");
+    setCurrency("");
     setPriceUnit(KIND_META[kind].priceUnits[0] ?? "");
     setLink("");
     setStock("");
@@ -1595,19 +1597,7 @@ function NewItemCard({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="catalog-tax">IVA de este precio</Label>
-              <select
-                id="catalog-tax"
-                className={cn(selectClass, "w-full")}
-                value={taxRate}
-                onChange={(e) => setTaxRate(e.target.value)}
-              >
-                <option value="">sin definir</option>
-                {TAX_RATE_PRESETS.map((t) => (
-                  <option key={t.bp} value={String(t.bp)}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+              <TaxRateSelect id="catalog-tax" className={cn(selectClass, "w-full")} value={taxRate} onChange={setTaxRate} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="catalog-setup-fee">Cargo inicial (opcional)</Label>

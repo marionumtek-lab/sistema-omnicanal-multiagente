@@ -10,6 +10,7 @@ import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
 import { scoped } from "@/lib/db/tenant";
 import { syncLinkedServiceSafe } from "@/server/catalog/team";
+import { getBranding } from "@/server/branding";
 import { catalogDisabledResponse, catalogEnabled } from "@/server/catalog/flag";
 
 export const dynamic = "force-dynamic";
@@ -63,9 +64,11 @@ export const POST = withCapability("agent_catalog", async (session, req: Request
   if (offerProblem) return apiError(400, "invalid_offer", offerProblem);
 
   const db = getDb();
+  // Sin moneda explícita, la del negocio (Ajustes → Marca).
+  const currency = body.data.currency ?? (await getBranding(session.organizationId)).currency;
   let attributes: Record<string, string | number | null> | null = null;
   if (body.data.attributes) {
-    const checked = checkCatalogAttributes(body.data.kind ?? "producto", body.data.attributes, null, body.data.currency ?? "MXN");
+    const checked = checkCatalogAttributes(body.data.kind ?? "producto", body.data.attributes, null, currency);
     if (!checked.ok) return checked.response;
     attributes = cleanAttributes(checked.attributes);
   }
@@ -103,7 +106,7 @@ export const POST = withCapability("agent_catalog", async (session, req: Request
         priceCents: body.data.priceCents ?? null,
         offerPriceCents: body.data.offerPriceCents ?? null,
         taxRateBp: body.data.taxRateBp ?? null,
-        currency: body.data.currency ?? "MXN",
+        currency,
         linkUrl: body.data.linkUrl ?? null,
         stock: body.data.stock ?? null,
         available: body.data.available ?? true,

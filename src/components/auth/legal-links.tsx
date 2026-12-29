@@ -1,5 +1,5 @@
 import { LEGAL_DOCS } from "@/lib/legal-docs";
-import { getOperator } from "@/lib/operator";
+import { getOperator, hasOperatorSite } from "@/lib/operator";
 
 /**
  * Avisos legales al pie de las pantallas de entrada (login y registro): se pueden leer antes de tener cuenta.
@@ -7,6 +7,7 @@ import { getOperator } from "@/lib/operator";
  */
 export function LegalLinks() {
   const LEGAL_BASE = getOperator().siteUrl;
+  if (!hasOperatorSite(LEGAL_BASE)) return null;
   return (
     <nav aria-label="Legal" className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-text-3">
       {LEGAL_DOCS.map((d) => (

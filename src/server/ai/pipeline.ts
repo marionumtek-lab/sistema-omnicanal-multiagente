@@ -1,6 +1,6 @@
 import { catalogSetupFeeCents } from "@/lib/catalog-setup";
 import { sendTypingIndicator } from "@/server/inbox/typing";
-import { conceptFromFicha, resolveChargeCents } from "@/server/payments/auto-send-plan";
+import { conceptFromFicha, chargeCurrencyFor, resolveChargeCents } from "@/server/payments/auto-send-plan";
 import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, sql } from "drizzle-orm";
 import { isContactBlocked } from "@/server/contacts/block";
 import { getDb, schema } from "@/lib/db";
@@ -211,7 +211,8 @@ import { resolveProvider } from "@/server/payments/providers";
 import { getProfile as getInvoiceProfile } from "@/server/invoices/service";
 import { issueAgentQuote, quotableItems } from "@/server/invoices/quote";
 import { reconcilePendingLinks, sendPaymentLink } from "@/server/payments/links";
-import { DEFAULT_CURRENCY } from "@/lib/money";
+import { getBranding } from "@/server/branding";
+import { isMexicanOrg } from "@/server/business-locale";
 import { activeOfferCents } from "@/lib/catalog-offer";
 import { snapToTaxTotal, taxActive, totalWithTaxCents } from "@/lib/catalog-tax";
 import { upsertFicha } from "@/server/bot/ficha";
@@ -1017,6 +1018,9 @@ export async function runAgentTurn(
         .then((r) => r[0])
     : undefined;
 
+  // La moneda del negocio (Ajustes → Marca): la de cualquier monto que no traiga la suya.
+  const businessCurrency = pagos ? (await getBranding(organizationId)).currency : undefined;
+
   // Estado real de los cobros del trato: se concilia con Stripe antes de leer
   // (si el webhook no llegó, el agente igual sabe si ya se pagó).
   let pagosDelLead: { amountCents: number; currency: string; status: "created" | "paid" | "cancelled" }[] = [];
@@ -1477,7 +1481,7 @@ export async function runAgentTurn(
       leadCurrency: leadForPrompt.currency ?? null,
       concept,
       catalog: catalog ?? [],
-      defaultCurrency: DEFAULT_CURRENCY,
+      defaultCurrency: businessCurrency!,
     });
     if (coded) {
       const snap = snapToTaxTotal(coded.amountCents, catalog);
@@ -1489,7 +1493,7 @@ export async function runAgentTurn(
         leadId: leadForPrompt.id,
         provider: paymentProvider,
         amountCents,
-        currency: leadForPrompt.currency ?? coded.currency ?? DEFAULT_CURRENCY,
+        currency: coded.currency,
         description: snap.snapped ? `${base} (IVA incluido)` : base,
         catalogItemId: coded.catalogItemId,
         intro: "¡Claro! Aquí tienes tu link de pago:",
@@ -1559,6 +1563,7 @@ ${renderRegisteredClient(registeredClient, clientCfg.extraInfo)}`,
         mcpTools,
         leadAmountCents: leadForPrompt?.amountCents ?? null,
         leadCurrency: leadForPrompt?.currency ?? null,
+        businessCurrency,
         pagosDelLead,
         teamMembers,
         publicProfiles,
@@ -2332,7 +2337,7 @@ ${renderRegisteredClient(registeredClient, clientCfg.extraInfo)}`,
       leadCurrency: leadForPrompt?.currency ?? null,
       concept: conceptFromFicha(contactFicha),
       catalog: catalog ?? [],
-      defaultCurrency: DEFAULT_CURRENCY,
+      defaultCurrency: businessCurrency ?? (await getBranding(organizationId)).currency,
     });
     // El monto que sólo trae el modelo se valida contra lo que el negocio definió (catálogo con IVA, oferta, monto del
     // trato, cobros previos, tarifas de lugares); si no coincide, no se manda un link con un monto inventado.
@@ -2377,7 +2382,22 @@ ${renderRegisteredClient(registeredClient, clientCfg.extraInfo)}`,
         leadId: leadForPrompt.id,
         provider: paymentProvider,
         amountCents,
-        currency: leadForPrompt.currency ?? DEFAULT_CURRENCY,
+        currency:
+          coded?.currency ??
+          chargeCurrencyFor(amountCents, {
+            catalog: catalog ?? [],
+            others: [
+              ...pagosDelLead,
+              ...(agendaResources?.locations ?? []).flatMap((l) =>
+                l.hourlyPriceCents != null
+                  ? [l.hourlyPriceCents, ...l.rentalMinutes.map((m) => rentalTotalCents(l.hourlyPriceCents!, m))].map(
+                      (v) => ({ amountCents: v, currency: l.currency })
+                    )
+                  : []
+              ),
+            ],
+            businessCurrency: businessCurrency!,
+          }),
         description: snap.snapped ? `${action.description} (IVA incluido)` : action.description,
         // Solo si el monto salió del catálogo (no del que escribió el modelo): ese pago sabe qué artículo se vendió.
         catalogItemId: coded?.catalogItemId,
@@ -2555,8 +2575,8 @@ ${renderRegisteredClient(registeredClient, clientCfg.extraInfo)}`,
       return;
     }
     case "update_lead": {
-      // Teléfono de 10 dígitos y correo con forma de correo: lo tecleado a medias no se guarda como dato bueno.
-      const { ficha: fichaOk, rejected } = validateAgentFicha(action.ficha);
+      // Teléfono completo (10 dígitos en México, 8 a 15 en otro país) y correo con forma de correo: lo tecleado a medias no se guarda como dato bueno.
+      const { ficha: fichaOk, rejected } = validateAgentFicha(action.ficha, { mexican: await isMexicanOrg(organizationId) });
       if (rejected.length > 0) console.warn(`[agente] ficha: formato inválido, no se guardó ${rejected.join(", ")}`);
       if (action.note?.trim()) {
         await appendLeadNote(

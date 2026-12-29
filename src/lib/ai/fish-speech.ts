@@ -25,6 +25,8 @@ export async function synthesizeWithFish(input: {
   /** Modelo; sin él, el predeterminado. */
   model?: string | null;
   organizationId?: string;
+  /** Moneda del negocio: con ella se lee «$». */
+  currency?: string;
   /** Solo para pruebas. */
   fetchImpl?: typeof fetch;
 }): Promise<SynthesizeResult> {
@@ -33,7 +35,7 @@ export async function synthesizeWithFish(input: {
   if (!key) return { ok: false, detail: "sin API key de Fish Audio" };
   if (!voiceId) return { ok: false, detail: "falta el ID de la voz de Fish Audio" };
 
-  const spoken = toSpokenText(input.text);
+  const spoken = toSpokenText(input.text, input.currency);
   const model = input.model?.trim() || DEFAULT_FISH_MODEL;
   try {
     const res = await (input.fetchImpl ?? fetch)(`${FISH_BASE_URL}/v1/tts`, {

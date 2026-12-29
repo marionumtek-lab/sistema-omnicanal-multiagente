@@ -73,13 +73,18 @@ async function processPayload(payload: WebhookPayload): Promise<void> {
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
       if (!change.value) continue;
-      if (change.field === "messages") {
-        await processMessagesValue(change.value);
-      } else if (change.field === "smb_message_echoes") {
-        // 008: mensajes enviados a mano desde la app del teléfono (coexistence)
-        await processEchoesValue(change.value);
-      } else if (change.field === "message_template_status_update") {
-        await processTemplateStatusValue(entry.id ?? null, change.value);
+      // Un cambio que falla no tira los demás del mismo lote.
+      try {
+        if (change.field === "messages") {
+          await processMessagesValue(change.value);
+        } else if (change.field === "smb_message_echoes") {
+          // 008: mensajes enviados a mano desde la app del teléfono (coexistence)
+          await processEchoesValue(change.value);
+        } else if (change.field === "message_template_status_update") {
+          await processTemplateStatusValue(entry.id ?? null, change.value);
+        }
+      } catch (err) {
+        console.error(`[webhook] error procesando el cambio ${change.field}:`, err);
       }
       // otros fields: ignorar sin error
     }

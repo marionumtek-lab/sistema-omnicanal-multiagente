@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LEGAL_DOCS } from "@/lib/legal-docs";
+import { hasOperatorSite } from "@/lib/operator";
 import { useOperator } from "@/components/operator-provider";
 
 const DOCS = LEGAL_DOCS;
@@ -12,6 +13,7 @@ export function LegalCard() {
   const BASE = useOperator().siteUrl;
   const [openId, setOpenId] = useState<string | null>(null);
   const doc = DOCS.find((d) => d.id === openId) ?? null;
+  if (!hasOperatorSite(BASE)) return null;
 
   return (
     <Card>

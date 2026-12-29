@@ -140,6 +140,7 @@ export function AgentClient() {
   const [tab, setTab] = useState<Tab>("comportamiento");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [aiConfigured, setAiConfigured] = useState(true);
+  const [instanceOwner, setInstanceOwner] = useState(false);
   /** Quién paga la IA según el negocio (`null` = de siempre). */
   const [availableChannels, setAvailableChannels] = useState<readonly Channel[]>(CHANNEL_ORDER);
   const [entries, setEntries] = useState<KbEntry[]>([]);
@@ -164,6 +165,7 @@ export function AgentClient() {
     if (p) {
       setProfile(p.profile);
       setAiConfigured(p.aiConfigured);
+      setInstanceOwner(Boolean(p.instanceOwner));
       if (Array.isArray(p.availableChannels)) setAvailableChannels(p.availableChannels);
     }
     if (kb) setEntries(kb.entries);
@@ -260,7 +262,11 @@ export function AgentClient() {
             <Sparkles className="mx-auto mb-2 h-8 w-8 text-primary" />
             <p className="font-medium">Tu agente de IA aún no está activado</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-              <OperatorText text="{operador} lo activa por ti; no necesitas conectar nada. Mientras tanto puedes dejar listo el comportamiento y el conocimiento aquí abajo." />
+              {instanceOwner ? (
+                "Falta conectar la inteligencia artificial: agrega AI_PROVIDER y AI_API_KEY en la configuración del servidor y reinicia. Mientras tanto puedes dejar listo el comportamiento y el conocimiento aquí abajo."
+              ) : (
+                <OperatorText text="{operador} lo activa por ti; no necesitas conectar nada. Mientras tanto puedes dejar listo el comportamiento y el conocimiento aquí abajo." />
+              )}
             </p>
           </div>
         )}

@@ -10,12 +10,12 @@
 > ningún otro archivo**: Coolify construye directo desde GitHub y los secretos
 > viven como variables de la plataforma.
 
-**Repositorio**: `https://github.com/korvexiamx-cloud/sistema-omnicanal-multiagente` (público, rama `main`,
+**Repositorio**: `https://github.com/marionumtek-lab/sistema-omnicanal-multiagente` (público, rama `main`,
 `Dockerfile` en la raíz).
 
 ## Reglas para el asistente
 
-1. Pregunta al usuario ÚNICAMENTE estas tres cosas, en un solo mensaje:
+1. Pregunta al usuario ÚNICAMENTE estas cuatro cosas, en un solo mensaje:
    - **Dominio** donde vivirá el CRM (obligatorio, ej. `crm.sunegocio.com`).
      Debe apuntar ya a la IP del VPS (registro A).
    - **API key de IA y su proveedor** (opcional — sin ella, el CRM funciona
@@ -23,6 +23,10 @@
      después): OpenAI, Anthropic (Claude) u OpenRouter.
    - **Ruta A o B**: A = el VPS tiene panel Coolify · B = el VPS solo tiene
      Docker.
+   - **Qué necesita el negocio** (lo que no se encienda no aparece en la app):
+     citas o reservas (`AGENDA=on`), catálogo de productos o servicios
+     (`CATALOGO=on`), ligas de cobro (`PAGOS=on`) y canales además de WhatsApp
+     (`CHANNELS=whatsapp,instagram,messenger,telegram,email,webchat`).
 2. **Genera tú mismo todos los secretos** (no se los pidas):
 
    ```bash
@@ -50,6 +54,11 @@
 | `AI_API_KEY` | del usuario (si la dio) |
 | `AI_MODEL` | si hay key: sugiere `gpt-4o-mini` (openai), `claude-sonnet-4-5` (anthropic) o `anthropic/claude-sonnet-4.5` (openrouter), u otro a elección |
 
+Agrega además las variables de los módulos que eligió (`AGENDA`, `CATALOGO`,
+`PAGOS`, `CHANNELS`). Si conectará WhatsApp, Instagram o Messenger con su propia
+app de Meta, pon también `META_APP_SECRET`: sin él, en producción se rechazan
+todos los mensajes entrantes.
+
 `DOMAIN` solo aplica en la Ruta B (para Caddy).
 
 ## Ruta A — Coolify (con el MCP de Coolify)
@@ -58,7 +67,7 @@
    (`database` tipo `postgresql`), con la contraseña generada y base `crm`.
    Anota su host interno (algo como `<uuid>:5432`).
 2. **Aplicación**: crea una app tipo **repositorio público** apuntando a
-   `https://github.com/korvexiamx-cloud/sistema-omnicanal-multiagente` (rama `main`, build pack
+   `https://github.com/marionumtek-lab/sistema-omnicanal-multiagente` (rama `main`, build pack
    `dockerfile`, puerto expuesto `3000`) — no requiere GitHub App ni deploy
    keys. Asigna el dominio del usuario con HTTPS.
 3. **Variables**: configura las variables de la tabla en la app (runtime, no
@@ -73,7 +82,7 @@
 ## Ruta B — docker compose (VPS con Docker)
 
 ```bash
-git clone https://github.com/korvexiamx-cloud/sistema-omnicanal-multiagente.git sistema-omnicanal-multiagente && cd sistema-omnicanal-multiagente
+git clone https://github.com/marionumtek-lab/sistema-omnicanal-multiagente.git sistema-omnicanal-multiagente && cd sistema-omnicanal-multiagente
 cp .env.example .env
 # rellena .env con el dominio del usuario y los secretos generados
 docker compose up -d --build

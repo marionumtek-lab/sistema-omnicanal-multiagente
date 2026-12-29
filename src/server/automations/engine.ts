@@ -495,3 +495,21 @@ export async function runMacro(input: {
     log: Array.isArray(final.log) ? (final.log as LogEntry[]) : [],
   };
 }
+
+/**
+ * Al arrancar el servidor: una corrida que quedó «running» murió con el proceso anterior. Se marca fallida y NO se
+ * retoma (repetir un paso podría mandar dos veces el mismo mensaje). Las que esperan (`waiting`) siguen igual.
+ */
+export async function failOrphanAutomationRuns(): Promise<number> {
+  const updated = await getDb()
+    .update(schema.automationRun)
+    .set({
+      status: "failed",
+      error: "Interrumpida por un reinicio del servidor. No se volvió a ejecutar ningún paso.",
+      finishedAt: new Date(),
+      resumeAt: null,
+    })
+    .where(eq(schema.automationRun.status, "running"))
+    .returning({ id: schema.automationRun.id });
+  return updated.length;
+}

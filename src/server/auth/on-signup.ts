@@ -2,6 +2,7 @@ import { asc, count, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
 import { FIXED_STAGES } from "@/lib/pipeline-fixed";
+import { INSTANCE_ORG_SLUG } from "@/lib/trial";
 
 type DbTx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 
@@ -55,7 +56,7 @@ export async function onUserCreated(userId: string, userName: string) {
     await tx.insert(schema.organization).values({
       id: orgId,
       name: userName ? `Negocio de ${userName}` : "Mi negocio",
-      slug: "principal",
+      slug: INSTANCE_ORG_SLUG,
     });
     await tx.insert(schema.member).values({
       id: newId("member"),
