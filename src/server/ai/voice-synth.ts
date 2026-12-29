@@ -5,6 +5,7 @@ import { resolveAudioForOrg } from "@/server/ai/audio-config";
 import { getOrgSources } from "@/server/ai/source";
 import { getFishApiKeyByOrg } from "@/server/ai/fish-credentials";
 
+import { getBranding } from "@/server/branding";
 import { agentCondition } from "@/server/agents/resolve";
 /**
  * La voz de las respuestas del agente: cada negocio elige quién la genera (`agent_profile.tts_provider`): OpenAI (con la
@@ -28,15 +29,17 @@ export async function synthesizeForOrg(text: string, organizationId: string): Pr
   const { voiceSource } = await getOrgSources(organizationId);
   if (voiceSource === "pendiente") return { ok: false, detail: "la voz aún no está activada: falta elegir quién la paga" };
 
+  const { currency } = await getBranding(organizationId);
+
   if (cfg?.provider === "fish" && voiceSource !== "own") {
     const apiKey = await getFishApiKeyByOrg(organizationId);
     if (!apiKey) return { ok: false, detail: "Fish Audio está elegido pero no hay API key" };
     if (!cfg.fishVoiceId?.trim()) return { ok: false, detail: "Fish Audio está elegido pero falta el ID de la voz" };
-    return synthesizeWithFish({ text, apiKey, voiceId: cfg.fishVoiceId, model: cfg.fishModel, organizationId });
+    return synthesizeWithFish({ text, apiKey, voiceId: cfg.fishVoiceId, model: cfg.fishModel, organizationId, currency });
   }
 
   const audio = await resolveAudioForOrg(organizationId);
   // Sin llave resuelta, `synthesizeSpeech` caería a `AUDIO_API_KEY` de la instancia: solo se permite a los negocios de siempre.
   if (!audio && voiceSource !== null) return { ok: false, detail: "no hay una llave de voz disponible para este negocio" };
-  return synthesizeSpeech(text, audio?.apiKey, audio?.ttsModel, audio?.ttsVoice, organizationId);
+  return synthesizeSpeech(text, audio?.apiKey, audio?.ttsModel, audio?.ttsVoice, organizationId, currency);
 }

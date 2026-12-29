@@ -27,6 +27,10 @@ describe("adjuntos entrantes: qué se muestra en línea", () => {
     expect(h["content-disposition"]).toMatch(/^attachment; filename="malo_script_\.html"$/);
   });
 
+  it("un tipo con coma no puede colar un segundo tipo ejecutable", () => {
+    expect(safeMediaHeaders("audio/ogg;,text/html")["content-type"]).toBe("audio/ogg");
+  });
+
   it("sin nombre de archivo, igual se descarga si no es seguro", () => {
     expect(safeMediaHeaders("image/svg+xml")["content-disposition"]).toBe("attachment");
   });

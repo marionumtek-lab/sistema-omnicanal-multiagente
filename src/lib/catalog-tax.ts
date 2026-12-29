@@ -15,6 +15,14 @@ export const TAX_RATE_PRESETS = [
   { bp: 1600, label: "+ 16 % IVA" },
 ] as const;
 
+/** «21», «10,5», «7 %» → centésimas de punto; null si no es una tasa de 0 a 100. */
+export function pctToBp(text: string): number | null {
+  const t = text.trim().replace(/\s*%$/, "").replace(",", ".");
+  if (!/^\d{1,3}(\.\d{0,2})?$/.test(t)) return null;
+  const bp = Math.round(Number(t) * 100);
+  return bp <= 10000 ? bp : null;
+}
+
 /** La tasa a sumar de este artículo (0 si no tiene o no está definida). */
 export function itemRateBp(item: TaxItem): number {
   return Math.max(0, item.taxRateBp ?? 0);

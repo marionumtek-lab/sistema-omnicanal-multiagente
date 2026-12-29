@@ -16,6 +16,7 @@ import { MAX_FAVICON_BYTES } from "@/lib/favicon";
 import { shrinkImageToLimit } from "@/lib/client/resize-image";
 import { cn } from "@/lib/utils";
 import { useResolvedTheme } from "@/components/use-theme";
+import { TimezoneField } from "@/components/settings/timezone-field";
 import { BrandLogo } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -30,7 +31,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "logo", label: "Logo" },
 ];
 
-export function BrandingClient() {
+export function BrandingClient({ showTimezone = false }: { showTimezone?: boolean }) {
   const { name: operatorName } = useOperator();
   const router = useRouter();
   const mode = useResolvedTheme();
@@ -175,6 +176,8 @@ export function BrandingClient() {
                   ))}
                 </select>
               </div>
+
+              {showTimezone && <TimezoneField />}
             </>
           )}
 

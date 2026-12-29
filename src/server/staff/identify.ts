@@ -24,15 +24,19 @@ export function sameTelegramId(stored: string, chatId: string): boolean {
 }
 
 /**
+ * Países con números de 8 o 9 dígitos: si el del profesional se escribió sin lada, basta que el del contacto termine en
+ * él y solo le sobre una lada de país (1 a 3 dígitos).
+ *
  * El teléfono del contacto viene normalizado (dígitos, sin `+`); el del
  * profesional lo escribió una persona ("+00 000 000 0000", con espacios).
  * Comparar los últimos 10 dígitos tolera esa diferencia de formato y el
  * prefijo de país/troncal (52 vs 521 vs sin nada).
  */
 export function samePhone(stored: string, contactPhone: string): boolean {
-  const a = stored.replace(/\D/g, "").slice(-10);
-  const b = contactPhone.replace(/\D/g, "").slice(-10);
-  return a.length === 10 && a === b;
+  const a = stored.replace(/\D/g, "");
+  const b = contactPhone.replace(/\D/g, "");
+  if (a.length >= 10) return b.length >= 10 && a.slice(-10) === b.slice(-10);
+  return a.length >= 8 && b.endsWith(a) && b.length - a.length <= 3;
 }
 
 export async function findStaffProfessional(

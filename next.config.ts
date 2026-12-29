@@ -106,6 +106,8 @@ const nextConfig: NextConfig = {
       // la ruta, así que sin esta regla el SVG se servía con la CSP general (scripts propios permitidos) y un miembro con
       // permiso de marca podía ejecutar código en la sesión de quien abriera el logo. Aquí queda sin nada que ejecutar.
       { source: "/api/branding/:path*", headers: [{ key: "Content-Security-Policy", value: ASSET_CSP }] },
+      // El chat web sirve ese mismo logo en una ruta pública: necesita la misma regla.
+      { source: "/api/public/webchat/:siteKey/logo", headers: [{ key: "Content-Security-Policy", value: ASSET_CSP }] },
     ];
   },
   // standalone es para la imagen Docker (Linux). En Windows el trazado crea

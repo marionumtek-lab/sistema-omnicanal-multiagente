@@ -1,3 +1,4 @@
+import { isMexicanOrg } from "@/server/business-locale";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { apiError, parseBody, withAuth, withCapability, withManager } from "@/lib/api";
@@ -85,8 +86,12 @@ export const PATCH = withCapability("contacts_edit", async (session, req: Reques
     if (digits && (digits.length < 8 || digits.length > 15)) {
       return apiError(422, "invalid_phone", "Teléfono inválido: usa de 8 a 15 dígitos, con lada");
     }
-    // 10 dígitos = número mexicano sin lada de país.
-    set.phone = digits ? (digits.length === 10 ? `52${digits}` : normalizeMx(digits)) : null;
+    // En un negocio mexicano, 10 dígitos = número sin lada de país; en otro país el número se guarda como se escribió.
+    set.phone = digits
+      ? digits.length === 10 && (await isMexicanOrg(session.organizationId))
+        ? `52${digits}`
+        : normalizeMx(digits)
+      : null;
   }
   if (body.data.archived !== undefined) {
     set.archivedAt = body.data.archived ? new Date() : null;

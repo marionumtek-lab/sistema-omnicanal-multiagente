@@ -9,6 +9,7 @@ import { startPublicationSweeper } from "@/server/publications/service";
 import { startPrioritySweeper } from "@/server/leads/priority-sweeper";
 import { startCommentReviewSweeper } from "@/server/comments/review-sweeper";
 import { startAutomationSweeper } from "@/server/automations/sweeper";
+import { failOrphanAutomationRuns } from "@/server/automations/engine";
 import { startHandoffPendingSweeper } from "@/server/handoffs/pending-sweeper";
 
 /**
@@ -35,6 +36,14 @@ export async function cleanupOrphanRuns(): Promise<void> {
   } catch (err) {
     // La BD puede no estar lista aún (migraciones corren antes del server).
     console.error("[boot] limpieza de corridas huérfanas falló:", err);
+  }
+
+  // Flujos y macros a medias cuando se reinició: quedan como fallidos (nunca se reenvía nada).
+  try {
+    const orphans = await failOrphanAutomationRuns();
+    if (orphans > 0) console.log(`[boot] ${orphans} corrida(s) de automatización interrumpida(s) marcada(s) como fallida(s)`);
+  } catch (err) {
+    console.error("[boot] limpieza de automatizaciones huérfanas falló:", err);
   }
 
   // Retargeting y seguimiento por inactividad (Ajustes del agente →

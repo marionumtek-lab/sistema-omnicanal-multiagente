@@ -34,7 +34,8 @@ export function safeMediaHeaders(mime: string | null | undefined, fileName?: str
   const safe = isInlineSafeMime(mime);
   const name = fileName ? fileName.replace(/[^\w. -]/g, "_") : null;
   return {
-    "content-type": safe ? (mime as string) : "application/octet-stream",
+    // Con una coma el navegador se queda con el ÚLTIMO tipo de la lista (`audio/ogg;,text/html` sería HTML): ahí va solo el base.
+    "content-type": safe ? (mime!.includes(",") ? baseType(mime) : mime!) : "application/octet-stream",
     "x-content-type-options": "nosniff",
     // Aunque algo se abriera en una pestaña, sin scripts ni origen propio.
     "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
